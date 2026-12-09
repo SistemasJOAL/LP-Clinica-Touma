@@ -9,6 +9,13 @@ header('X-Content-Type-Options: nosniff');
 const DESTINO = 'admision@clinicatouma.com';
 const REMITENTE = 'admision@clinicatouma.com';
 
+function texto(string $campo, int $max = 500): string
+{
+    $valor = trim(str_replace(["\r", "\n"], ' ', (string) ($_POST[$campo] ?? '')));
+    // shortcut: corta por bytes si no hay mbstring; subir límites solo si aparece texto cortado.
+    return function_exists('mb_substr') ? mb_substr($valor, 0, $max) : substr($valor, 0, $max);
+}
+
 function responder(int $codigo, bool $ok, string $error = ''): void
 {
     http_response_code($codigo);
@@ -16,33 +23,12 @@ function responder(int $codigo, bool $ok, string $error = ''): void
     exit;
 }
 
-function texto(string $campo, int $max, bool $multilinea = false): string
-{
-    $valor = $_POST[$campo] ?? '';
-    if (!is_string($valor) || strlen($valor) > $max * 4 || !preg_match('//u', $valor)) {
-        responder(422, false, 'datos');
-    }
-    // Solo el mensaje puede contener saltos de línea; nunca se usa en cabeceras.
-    $controles = $multilinea ? '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/' : '/[\x00-\x1F\x7F]/';
-    if (preg_match($controles, $valor)) {
-        responder(422, false, 'datos');
-    }
-    $valor = trim($valor);
-    if (preg_match_all('/./us', $valor) > $max) {
-        responder(422, false, 'datos');
-    }
-    return $valor;
-}
-
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     responder(405, false, 'metodo');
 }
-if (isset($_SERVER['CONTENT_LENGTH']) && (int) $_SERVER['CONTENT_LENGTH'] > 16384) {
-    responder(413, false, 'tamano');
-}
 
 // Honeypot: los bots rellenan este campo oculto.
-if (texto('hp_campo', 500) !== '') {
+if (texto('hp_campo') !== '') {
     responder(200, true);
 }
 
@@ -50,11 +36,9 @@ $nombre = texto('nombre', 120);
 $telefono = texto('telefono', 40);
 $correo = texto('correo', 120);
 $motivo = texto('motivo', 120);
-$mensaje = texto('mensaje', 2000, true);
+$mensaje = texto('mensaje', 2000);
 
-if ($nombre === '' || !preg_match('/^\+?[0-9 ]{7,40}$/D', $telefono)
-    || !in_array($motivo, ['Medicina general', 'Emergencia', 'Unidad de Cuidados Intensivos', 'Cirugía', 'Imágenes diagnósticas', 'Laboratorio', 'Otra especialidad'], true)
-    || ($_POST['consentimiento'] ?? '') !== 'on') {
+if ($nombre === '' || $telefono === '' || $motivo === '' || !isset($_POST['consentimiento'])) {
     responder(422, false, 'datos');
 }
 if ($correo !== '' && !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
@@ -69,7 +53,7 @@ $cuerpo = "Nueva solicitud de cita desde la web\n\n"
     . "Mensaje:\n" . ($mensaje !== '' ? $mensaje : '-') . "\n\n"
     . 'Recibido: ' . date('Y-m-d H:i:s') . "\n";
 
-$asunto = '=?UTF-8?B?' . base64_encode('Solicitud de cita web - ' . $nombre) . '?=';
+$asunto = '=?UTF-8?B?' . base64_encode('Solicitud de Consulta medica - ' . $nombre) . '?=';
 $cabeceras = implode("\r\n", [
     'From: Solicitudes Web <' . REMITENTE . '>',
     'Reply-To: ' . ($correo !== '' ? $correo : REMITENTE),
