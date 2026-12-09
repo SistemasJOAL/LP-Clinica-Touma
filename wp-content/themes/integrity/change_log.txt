@@ -1,0 +1,8 @@
+Version 1.0
+i) Initial version Release
+
+Version 1.0.1
+i) Minor CSS issue.
+
+Version 1.0.2
+i) Fixed few css issue.
