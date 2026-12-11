@@ -420,7 +420,7 @@ body.menu-open .mobile-cta{transform:translateY(110%)}
 .whatsapp-float:hover{background:var(--color-secondary-dark);transform:translateY(-3px)}
 .whatsapp-float.is-hidden{opacity:0;visibility:hidden;transform:translateY(12px);pointer-events:none}
 .whatsapp-float .icon{width:27px;height:27px}
-.whatsapp-float .icon,.service-cta .service-icon .icon,.footer-social a:last-child .icon{transform:translate(1px,-1.5px)}
+.whatsapp-float .icon,.service-cta .service-icon .icon,.footer-social a:last-child .icon{transform:none}
 .whatsapp-float::after{content:"";position:absolute;inset:-5px;border:2px solid rgba(11,91,44,.28);border-radius:50%;animation:whatsappPing 3.2s ease-out infinite}
 @keyframes whatsappPing{0%{transform:scale(.9);opacity:.8}70%,100%{transform:scale(1.25);opacity:0}}
 
